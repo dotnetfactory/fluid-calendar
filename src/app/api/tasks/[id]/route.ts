@@ -6,6 +6,7 @@ import { RRule } from "rrule";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
+import { ownsAll } from "@/lib/owned";
 import { plainColumns } from "@/lib/plain-columns";
 import { prisma } from "@/lib/prisma";
 import {
@@ -99,6 +100,18 @@ export async function PUT(
 
     const { tagIds, projectId } = json;
     const updates = plainColumns(json, Prisma.TaskScalarFieldEnum, "projectId");
+
+    // The project and the tags must be the caller's own
+    if (
+      (projectId && !(await ownsAll("project", userId, [projectId]))) ||
+      (tagIds &&
+        (!Array.isArray(tagIds) || !(await ownsAll("tag", userId, tagIds))))
+    ) {
+      return NextResponse.json(
+        { error: "Project or tag not found" },
+        { status: 404 }
+      );
+    }
 
     // Set completedAt when task is marked as completed
     if (

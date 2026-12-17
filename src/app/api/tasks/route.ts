@@ -6,6 +6,7 @@ import { RRule } from "rrule";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
+import { ownsAll } from "@/lib/owned";
 import { plainColumns } from "@/lib/plain-columns";
 import { prisma } from "@/lib/prisma";
 import { schedulePushTaskBlock } from "@/lib/task-block-push";
@@ -108,6 +109,19 @@ export async function POST(request: NextRequest) {
     const json = await request.json();
     const { tagIds, recurrenceRule } = json;
     const taskData = plainColumns(json, Prisma.TaskScalarFieldEnum);
+
+    // The project and the tags must be the caller's own
+    if (
+      (taskData.projectId &&
+        !(await ownsAll("project", userId, [taskData.projectId]))) ||
+      (tagIds &&
+        (!Array.isArray(tagIds) || !(await ownsAll("tag", userId, tagIds))))
+    ) {
+      return NextResponse.json(
+        { error: "Project or tag not found" },
+        { status: 404 }
+      );
+    }
 
     // Normalize and validate recurrence rule if provided
     const standardizedRecurrenceRule = recurrenceRule

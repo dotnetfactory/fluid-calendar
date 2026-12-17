@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
+import { ownsAll } from "@/lib/owned";
 import { prisma } from "@/lib/prisma";
 
 const LOG_SOURCE = "task-sync-mapping-api";
@@ -149,6 +150,13 @@ export async function PATCH(
     // Parse request body
     const body = await request.json();
     const validatedData = mappingPatchSchema.parse(body);
+
+    if (
+      validatedData.projectId &&
+      !(await ownsAll("project", userId, [validatedData.projectId]))
+    ) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
 
     // Create an update object only with fields that are provided
     type UpdateData = {

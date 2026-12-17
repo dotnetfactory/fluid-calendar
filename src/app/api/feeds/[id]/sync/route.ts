@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { Prisma } from "@prisma/client";
+
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
+import { plainColumns } from "@/lib/plain-columns";
 import { prisma } from "@/lib/prisma";
 
 const LOG_SOURCE = "FeedSyncAPI";
@@ -53,7 +56,13 @@ export async function POST(
       if (events && events.length > 0) {
         await tx.calendarEvent.createMany({
           data: events.map((event: CalendarEventInput) => ({
-            ...event,
+            // An event's own id and its series link stay out: they could name another member's event
+            ...plainColumns(
+              event,
+              Prisma.CalendarEventScalarFieldEnum,
+              "id",
+              "masterEventId"
+            ),
             feedId,
             // Convert Date objects to strings for database storage
             start: newDate(event.start).toISOString(),

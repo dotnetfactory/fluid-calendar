@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
+import { ownsAll } from "@/lib/owned";
 import { prisma } from "@/lib/prisma";
 
 const LOG_SOURCE = "task-sync-providers-api";
@@ -92,6 +93,14 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
       }
+    }
+
+    // The default project must be the caller's own
+    if (
+      validatedData.defaultProjectId &&
+      !(await ownsAll("project", userId, [validatedData.defaultProjectId]))
+    ) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
     // Create the provider
