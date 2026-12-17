@@ -76,7 +76,8 @@ export class CalendarServiceImpl implements CalendarService {
     const events = await this.getEvents(
       slot.start,
       slot.end,
-      selectedCalendarIds
+      selectedCalendarIds,
+      userId
     );
 
     for (const event of events) {
@@ -140,7 +141,8 @@ export class CalendarServiceImpl implements CalendarService {
   async getEvents(
     start: Date,
     end: Date,
-    selectedCalendarIds: string[]
+    selectedCalendarIds: string[],
+    userId: string
   ): Promise<CalendarEvent[]> {
     // Only query if we have selected calendars
     if (selectedCalendarIds.length === 0) {
@@ -164,6 +166,8 @@ export class CalendarServiceImpl implements CalendarService {
         feedId: {
           in: selectedCalendarIds,
         },
+        // Settings saved before ids were checked may name another member's calendar
+        feed: { userId },
         AND: [
           {
             start: {
@@ -223,7 +227,8 @@ export class CalendarServiceImpl implements CalendarService {
     const events = await this.getEvents(
       startTime,
       endTime,
-      selectedCalendarIds
+      selectedCalendarIds,
+      userId
     );
 
     // Fetch all scheduled tasks once

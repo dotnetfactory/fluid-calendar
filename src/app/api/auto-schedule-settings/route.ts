@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { parseSelectedCalendars } from "@/lib/autoSchedule";
 import { logger } from "@/lib/logger";
 import { plainColumns } from "@/lib/plain-columns";
 import { prisma } from "@/lib/prisma";
@@ -63,6 +64,24 @@ export async function PATCH(request: NextRequest) {
     const existingSettings = await prisma.autoScheduleSettings.findUnique({
       where: { userId },
     });
+
+    // Save only the caller's own calendars. Others, such as one deleted in another tab, are
+    // dropped rather than refused: the settings page sends every setting on each change.
+    if (updates.selectedCalendars !== undefined) {
+      const chosen: unknown = parseSelectedCalendars(
+        String(updates.selectedCalendars)
+      );
+      const ids = Array.isArray(chosen)
+        ? chosen.filter((id): id is string => typeof id === "string")
+        : [];
+      const own = await prisma.calendarFeed.findMany({
+        where: { id: { in: ids }, userId },
+        select: { id: true },
+      });
+      updates.selectedCalendars = JSON.stringify(
+        ids.filter((id) => own.some((feed) => feed.id === id))
+      );
+    }
 
     const settings = await prisma.autoScheduleSettings.upsert({
       where: { userId },
