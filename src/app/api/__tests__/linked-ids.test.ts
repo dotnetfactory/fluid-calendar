@@ -13,7 +13,7 @@ const mockWrites: unknown[] = [];
 // The member's own rows have ids starting with 1, another member's with 2
 const mine = "11111111-1111-4111-8111-111111111111";
 const theirs = "22222222-2222-4222-8222-222222222222";
-// A calendar the member deleted that is still selected in their auto-schedule settings
+// A calendar the member deleted, still selected in a stale tab
 const gone = "44444444-4444-4444-8444-444444444444";
 
 jest.mock("@/lib/logger", () => ({
@@ -38,7 +38,6 @@ jest.mock("@/lib/prisma", () => {
     status: "todo",
     tags: [],
     provider: { userId: "member" },
-    selectedCalendars: '["44444444-4444-4444-8444-444444444444"]',
     createdAt: date,
     updatedAt: date,
   };
@@ -60,7 +59,12 @@ jest.mock("@/lib/prisma", () => {
                 ? (args.where.id?.in ?? []).filter((id) => id.startsWith("1"))
                     .length
                 : 0;
-            if (operation === "findMany") return [];
+            if (operation === "findMany")
+              return name === "calendarFeed" && args?.where?.userId === "member"
+                ? (args.where.id?.in ?? [])
+                    .filter((id) => id.startsWith("1"))
+                    .map((id) => ({ id }))
+                : [];
             if (operation === "deleteMany") return { count: 0 };
             if (operation === "findFirst")
               return name === "taskListMapping" ? row : null;
@@ -115,11 +119,6 @@ const cases: [string, unknown, (id: string) => unknown][] = [
     (id) => ({ projectId: id }),
   ],
   [
-    "PATCH auto-schedule-settings selectedCalendars",
-    patchAutoSchedule,
-    (id) => ({ selectedCalendars: JSON.stringify([mine, id]) }),
-  ],
-  [
     "POST tasks projectId",
     postTask,
     (id) => ({ title: "kept", projectId: id }),
@@ -161,13 +160,26 @@ describe("ids a request links to", () => {
     }
   );
 
-  it("PATCH auto-schedule-settings keeps calendars already saved", async () => {
+  it("PATCH auto-schedule-settings saves only the member's own calendars", async () => {
+    // A calendar deleted in another tab is dropped too, and the other settings still save
     const response = await call(patchAutoSchedule, {
-      selectedCalendars: JSON.stringify([gone]),
+      selectedCalendars: JSON.stringify([mine, theirs, gone]),
       workHourStart: 8,
     });
     expect(response.status).toBeLessThan(300);
-    expect(mockWrites).toHaveLength(1);
+    const saved = JSON.stringify(mockWrites);
+    expect(saved).toContain(mine);
+    expect(saved).toContain('"workHourStart":8');
+    expect(saved).not.toContain(theirs);
+    expect(saved).not.toContain(gone);
+  });
+
+  it("PATCH auto-schedule-settings saves no calendar from a value that is not a list", async () => {
+    const response = await call(patchAutoSchedule, {
+      selectedCalendars: JSON.stringify(mine),
+    });
+    expect(response.status).toBeLessThan(300);
+    expect(JSON.stringify(mockWrites)).not.toContain(mine);
   });
 
   it("POST feeds/[id]/sync keeps an event's links to other events out", async () => {
