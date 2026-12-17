@@ -3,7 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
+import { parseSelectedCalendars } from "@/lib/autoSchedule";
 import { logger } from "@/lib/logger";
+import { ownsAll } from "@/lib/owned";
 import { plainColumns } from "@/lib/plain-columns";
 import { prisma } from "@/lib/prisma";
 import { removeAllTaskBlocks } from "@/lib/task-block-push";
@@ -63,6 +65,26 @@ export async function PATCH(request: NextRequest) {
     const existingSettings = await prisma.autoScheduleSettings.findUnique({
       where: { userId },
     });
+
+    // Newly selected calendars must be the caller's own. Saved ones are not checked again,
+    // because the settings page sends them back on every change, even after a calendar is deleted.
+    if (updates.selectedCalendars !== undefined) {
+      const stored = parseSelectedCalendars(
+        existingSettings?.selectedCalendars ?? "[]"
+      );
+      const chosen: unknown = parseSelectedCalendars(
+        String(updates.selectedCalendars)
+      );
+      const added = Array.isArray(chosen)
+        ? chosen.filter((calendarId) => !stored.includes(calendarId))
+        : [chosen];
+      if (!(await ownsAll("calendarFeed", userId, added))) {
+        return NextResponse.json(
+          { error: "Calendar not found" },
+          { status: 404 }
+        );
+      }
+    }
 
     const settings = await prisma.autoScheduleSettings.upsert({
       where: { userId },

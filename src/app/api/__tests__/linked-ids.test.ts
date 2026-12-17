@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 
+import { PATCH as patchAutoSchedule } from "../auto-schedule-settings/route";
 import { POST as syncFeed } from "../feeds/[id]/sync/route";
 import { PATCH as patchMapping } from "../task-sync/mappings/[id]/route";
 import { PATCH as patchProvider } from "../task-sync/providers/[id]/route";
@@ -12,6 +13,8 @@ const mockWrites: unknown[] = [];
 // The member's own rows have ids starting with 1, another member's with 2
 const mine = "11111111-1111-4111-8111-111111111111";
 const theirs = "22222222-2222-4222-8222-222222222222";
+// A calendar the member deleted that is still selected in their auto-schedule settings
+const gone = "44444444-4444-4444-8444-444444444444";
 
 jest.mock("@/lib/logger", () => ({
   logger: {
@@ -35,6 +38,7 @@ jest.mock("@/lib/prisma", () => {
     status: "todo",
     tags: [],
     provider: { userId: "member" },
+    selectedCalendars: '["44444444-4444-4444-8444-444444444444"]',
     createdAt: date,
     updatedAt: date,
   };
@@ -111,6 +115,11 @@ const cases: [string, unknown, (id: string) => unknown][] = [
     (id) => ({ projectId: id }),
   ],
   [
+    "PATCH auto-schedule-settings selectedCalendars",
+    patchAutoSchedule,
+    (id) => ({ selectedCalendars: JSON.stringify([mine, id]) }),
+  ],
+  [
     "POST tasks projectId",
     postTask,
     (id) => ({ title: "kept", projectId: id }),
@@ -151,6 +160,15 @@ describe("ids a request links to", () => {
       expect(mockWrites).toHaveLength(0);
     }
   );
+
+  it("PATCH auto-schedule-settings keeps calendars already saved", async () => {
+    const response = await call(patchAutoSchedule, {
+      selectedCalendars: JSON.stringify([gone]),
+      workHourStart: 8,
+    });
+    expect(response.status).toBeLessThan(300);
+    expect(mockWrites).toHaveLength(1);
+  });
 
   it("POST feeds/[id]/sync keeps an event's links to other events out", async () => {
     const start = new Date().toISOString();
