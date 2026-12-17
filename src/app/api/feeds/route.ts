@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { Prisma } from "@prisma/client";
+
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
+import { plainColumns } from "@/lib/plain-columns";
 import { prisma } from "@/lib/prisma";
 
 const LOG_SOURCE = "calendar-feeds-route";
@@ -67,7 +70,11 @@ export async function POST(request: NextRequest) {
 
     const userId = auth.userId;
 
-    const feedData = await request.json();
+    const feedData = plainColumns(
+      await request.json(),
+      Prisma.CalendarFeedScalarFieldEnum,
+      "accountId"
+    );
     const created = await prisma.calendarFeed.create({
       data: {
         ...feedData,
@@ -112,7 +119,7 @@ export async function PUT(request: NextRequest) {
             // Ensure the feed belongs to the current user
             userId,
           },
-          data: feed,
+          data: { enabled: feed.enabled, color: feed.color },
         })
       )
     );

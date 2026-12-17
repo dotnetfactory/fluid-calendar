@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { Task } from "@prisma/client";
+import { Prisma, Task } from "@prisma/client";
 import { RRule } from "rrule";
 
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
+import { plainColumns } from "@/lib/plain-columns";
 import { prisma } from "@/lib/prisma";
 import {
   deleteTaskBlockEvent,
@@ -96,8 +97,8 @@ export async function PUT(
     const json = await request.json();
     logger.info(`Update payload for task ${id}`, { payload: json }, LOG_SOURCE);
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { tagIds, project, projectId, userId: _, ...updates } = json;
+    const { tagIds, projectId } = json;
+    const updates = plainColumns(json, Prisma.TaskScalarFieldEnum, "projectId");
 
     // Set completedAt when task is marked as completed
     if (
