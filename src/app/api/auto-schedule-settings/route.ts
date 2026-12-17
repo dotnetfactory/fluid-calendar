@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { Prisma } from "@prisma/client";
+
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
+import { plainColumns } from "@/lib/plain-columns";
 import { prisma } from "@/lib/prisma";
 import { removeAllTaskBlocks } from "@/lib/task-block-push";
 
@@ -51,7 +54,10 @@ export async function PATCH(request: NextRequest) {
 
     const userId = auth.userId;
 
-    const updates = await request.json();
+    const updates = plainColumns(
+      await request.json(),
+      Prisma.AutoScheduleSettingsScalarFieldEnum
+    );
 
     // Load existing settings to detect push disable transition
     const existingSettings = await prisma.autoScheduleSettings.findUnique({

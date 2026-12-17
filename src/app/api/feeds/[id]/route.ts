@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { Prisma } from "@prisma/client";
+
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
+import { plainColumns } from "@/lib/plain-columns";
 import { prisma } from "@/lib/prisma";
 
 const LOG_SOURCE = "calendar-feed-route";
@@ -63,7 +66,11 @@ export async function PATCH(
     const userId = auth.userId;
 
     const { id } = await params;
-    const updates = await request.json();
+    const updates = plainColumns(
+      await request.json(),
+      Prisma.CalendarFeedScalarFieldEnum,
+      "accountId"
+    );
     const updated = await prisma.calendarFeed.update({
       where: {
         id,
