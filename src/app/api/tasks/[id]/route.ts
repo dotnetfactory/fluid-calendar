@@ -96,7 +96,6 @@ export async function PUT(
     }
 
     const json = await request.json();
-    logger.info(`Update payload for task ${id}`, { payload: json }, LOG_SOURCE);
 
     const { tagIds, projectId } = json;
     const updates = plainColumns(json, Prisma.TaskScalarFieldEnum, "projectId");

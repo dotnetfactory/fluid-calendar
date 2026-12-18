@@ -485,7 +485,7 @@ export async function PUT(request: NextRequest) {
       feed.accountId,
       userId
     );
-    console.log("Fetching events from Google Calendar:", feed.url);
+    console.log("Fetching events from Google Calendar feed:", feed.id);
 
     // Fetch all events with pagination
     const events = await fetchAllEvents(googleCalendarClient, {

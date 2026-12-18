@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { redactUrl } from "@/lib/redact-url";
 
 import {
   classifyCalDAVError,
@@ -33,8 +34,16 @@ export async function POST(request: NextRequest) {
 
     const { serverUrl, username, password, path } = await request.json();
 
-    // Validate required fields
-    if (!serverUrl || !username || !password) {
+    // Validate required fields, as text: a database error on a value of another type prints the whole
+    // query, the password included
+    if (
+      !serverUrl ||
+      !username ||
+      !password ||
+      [serverUrl, username, password, path ?? ""].some(
+        (field) => typeof field !== "string"
+      )
+    ) {
       logger.error(
         "Missing required fields for CalDAV auth",
         { serverUrl: !!serverUrl, username: !!username, password: !!password },
@@ -47,8 +56,8 @@ export async function POST(request: NextRequest) {
     }
 
     logger.info(
-      `Attempting to connect to CalDAV server: ${serverUrl}`,
-      { path: path || "none", username },
+      `Attempting to connect to CalDAV server: ${redactUrl(serverUrl)}`,
+      { path: redactUrl(path) || "none", username },
       LOG_SOURCE
     );
 
@@ -66,7 +75,7 @@ export async function POST(request: NextRequest) {
           {
             kind: classified.kind,
             error: classified.details,
-            serverUrl,
+            serverUrl: redactUrl(serverUrl),
             username,
           },
           LOG_SOURCE
@@ -97,8 +106,8 @@ export async function POST(request: NextRequest) {
             {
               error:
                 urlError instanceof Error ? urlError.message : String(urlError),
-              caldavPath,
-              serverUrl,
+              caldavPath: redactUrl(caldavPath),
+              serverUrl: redactUrl(serverUrl),
               username,
             },
             LOG_SOURCE
@@ -116,8 +125,8 @@ export async function POST(request: NextRequest) {
 
         try {
           logger.info(
-            `Verifying CalDAV path: ${caldavPath}`,
-            { fullUrl, username },
+            `Verifying CalDAV path: ${redactUrl(caldavPath)}`,
+            { fullUrl: redactUrl(fullUrl), username },
             LOG_SOURCE
           );
 
@@ -133,8 +142,8 @@ export async function POST(request: NextRequest) {
             {
               kind: classified.kind,
               error: classified.details,
-              caldavPath,
-              serverUrl,
+              caldavPath: redactUrl(caldavPath),
+              serverUrl: redactUrl(serverUrl),
               username,
             },
             LOG_SOURCE
@@ -193,7 +202,7 @@ export async function POST(request: NextRequest) {
       ) {
         logger.warn(
           "CalDAV server already connected for this user",
-          { serverUrl, username },
+          { serverUrl: redactUrl(serverUrl), username },
           LOG_SOURCE
         );
         return NextResponse.json(
@@ -210,7 +219,7 @@ export async function POST(request: NextRequest) {
         {
           error: error instanceof Error ? error.message : String(error),
           stack: error instanceof Error ? error.stack || null : null,
-          serverUrl,
+          serverUrl: redactUrl(serverUrl),
           username,
         },
         LOG_SOURCE

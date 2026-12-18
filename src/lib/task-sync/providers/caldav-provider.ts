@@ -8,6 +8,7 @@ import {
   ExtendedDAVClient,
 } from "@/lib/caldav-interfaces";
 import { logger } from "@/lib/logger";
+import { redactUrl } from "@/lib/redact-url";
 
 import { Priority, Task, TaskStatus } from "@/types/task";
 
@@ -157,7 +158,7 @@ export class CalDAVTaskProvider implements TaskProviderInterface {
           "Failed to parse CalDAV task object",
           {
             error: error instanceof Error ? error.message : "Unknown error",
-            url: obj.href || "unknown",
+            url: redactUrl(obj.href) || "unknown",
           },
           LOG_SOURCE
         );

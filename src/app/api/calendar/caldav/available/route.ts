@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { redactUrl } from "@/lib/redact-url";
 
 import {
   classifyCalDAVError,
@@ -116,7 +117,7 @@ export async function GET(request: NextRequest) {
           {
             kind: classified.kind,
             error: classified.details,
-            url: account.caldavUrl,
+            url: redactUrl(account.caldavUrl),
           },
           LOG_SOURCE
         );

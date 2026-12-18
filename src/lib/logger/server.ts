@@ -1,5 +1,6 @@
 import { addDays, newDate } from "@/lib/date-utils";
 import { prisma } from "@/lib/prisma";
+import { redactUrls, redactUrlsIn } from "@/lib/redact-url";
 
 import {
   LogBatchResponse,
@@ -80,6 +81,12 @@ export class ServerLogger {
         return false;
       }
 
+      // no URL credentials, query or fragment reach the log
+      entry = {
+        ...entry,
+        message: redactUrls(entry.message),
+        metadata: redactUrlsIn(entry.metadata),
+      };
       const now = newDate();
       await prisma.log.create({
         data: {
@@ -124,8 +131,8 @@ export class ServerLogger {
       const result = await prisma.log.createMany({
         data: validEntries.map((entry) => ({
           level: entry.level,
-          message: entry.message,
-          metadata: entry.metadata || {},
+          message: redactUrls(entry.message),
+          metadata: redactUrlsIn(entry.metadata) || {},
           timestamp: entry.timestamp,
           source: entry.source,
           expiresAt: addDays(

@@ -485,7 +485,6 @@ export async function createOutlookEvent(
     ...(recurrence && { recurrence }),
   };
 
-  console.log("Creating Outlook event with data:", eventData);
   const response = await client
     .api(`/me/calendars/${calendarId}/events`)
     .post(eventData);

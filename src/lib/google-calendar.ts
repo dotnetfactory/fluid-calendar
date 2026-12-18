@@ -251,7 +251,11 @@ export async function updateGoogleEvent(
     });
     return response.data;
   } catch (error) {
-    console.error("Failed to update Google Calendar event:", error);
+    // its message only: a client error keeps the request it sent, the event's description included
+    console.error(
+      "Failed to update Google Calendar event:",
+      error instanceof Error ? error.message : String(error)
+    );
     throw error;
   }
 }

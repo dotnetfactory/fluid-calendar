@@ -7,6 +7,7 @@ import { CalDAVCalendarService } from "@/lib/caldav-calendar";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { redactUrl } from "@/lib/redact-url";
 
 import {
   classifyCalDAVError,
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
 
     logger.info(
       `Adding CalDAV calendar for account: ${accountId}`,
-      { caldavUrl: account.caldavUrl },
+      { caldavUrl: redactUrl(account.caldavUrl) },
       LOG_SOURCE
     );
 
@@ -117,7 +118,7 @@ export async function POST(request: NextRequest) {
           {
             kind: classified.kind,
             error: classified.details,
-            url: account.caldavUrl,
+            url: redactUrl(account.caldavUrl),
           },
           LOG_SOURCE
         );
@@ -156,7 +157,7 @@ export async function POST(request: NextRequest) {
       const calendar = calendars.find((cal) => cal.url === calendarId);
       if (!calendar) {
         logger.error(
-          `Calendar not found: ${calendarId}`,
+          `Calendar not found: ${redactUrl(calendarId)}`,
           { accountId },
           LOG_SOURCE
         );
@@ -182,7 +183,7 @@ export async function POST(request: NextRequest) {
 
       if (existingCalendar) {
         logger.info(
-          `Calendar already exists: ${calendarId}`,
+          `Calendar already exists: ${redactUrl(calendarId)}`,
           { accountId },
           LOG_SOURCE
         );
@@ -229,7 +230,7 @@ export async function POST(request: NextRequest) {
       try {
         logger.info(
           `Performing initial sync of CalDAV calendar: ${newCalendar.id}`,
-          { calendarId },
+          { calendarId: redactUrl(calendarId) },
           LOG_SOURCE
         );
 
@@ -246,7 +247,7 @@ export async function POST(request: NextRequest) {
 
         logger.info(
           `Initial sync completed for CalDAV calendar: ${newCalendar.id}`,
-          { calendarId },
+          { calendarId: redactUrl(calendarId) },
           LOG_SOURCE
         );
       } catch (syncError) {
@@ -257,7 +258,7 @@ export async function POST(request: NextRequest) {
               syncError instanceof Error
                 ? syncError.message
                 : String(syncError),
-            calendarId,
+            calendarId: redactUrl(calendarId),
           },
           LOG_SOURCE
         );
@@ -279,7 +280,7 @@ export async function POST(request: NextRequest) {
         {
           error: error instanceof Error ? error.message : String(error),
           stack: error instanceof Error ? error.stack || null : null,
-          calendarId,
+          calendarId: redactUrl(calendarId),
         },
         LOG_SOURCE
       );

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { DAVCalendar } from "tsdav";
 
 import { logger } from "@/lib/logger";
+import { redactUrl } from "@/lib/redact-url";
 
 import {
   classifyCalDAVError,
@@ -55,8 +56,8 @@ export async function POST(request: NextRequest) {
     }
 
     logger.info(
-      `Testing CalDAV connection to: ${serverUrl}`,
-      { path: path || "none", username },
+      `Testing CalDAV connection to: ${redactUrl(serverUrl)}`,
+      { path: redactUrl(path) || "none", username },
       LOG_SOURCE
     );
 
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
           {
             kind: classified.kind,
             error: classified.details,
-            serverUrl,
+            serverUrl: redactUrl(serverUrl),
             username,
           },
           LOG_SOURCE
@@ -107,8 +108,8 @@ export async function POST(request: NextRequest) {
             {
               error:
                 urlError instanceof Error ? urlError.message : String(urlError),
-              caldavPath,
-              serverUrl,
+              caldavPath: redactUrl(caldavPath),
+              serverUrl: redactUrl(serverUrl),
               username,
             },
             LOG_SOURCE
@@ -127,8 +128,8 @@ export async function POST(request: NextRequest) {
 
         try {
           logger.info(
-            `Testing CalDAV path: ${caldavPath}`,
-            { fullUrl, username },
+            `Testing CalDAV path: ${redactUrl(caldavPath)}`,
+            { fullUrl: redactUrl(fullUrl), username },
             LOG_SOURCE
           );
 
@@ -143,8 +144,8 @@ export async function POST(request: NextRequest) {
             {
               kind: classified.kind,
               error: classified.details,
-              caldavPath,
-              serverUrl,
+              caldavPath: redactUrl(caldavPath),
+              serverUrl: redactUrl(serverUrl),
               username,
             },
             LOG_SOURCE
@@ -174,7 +175,7 @@ export async function POST(request: NextRequest) {
         try {
           logger.info(
             "No path provided, attempting to discover calendars",
-            { serverUrl, username },
+            { serverUrl: redactUrl(serverUrl), username },
             LOG_SOURCE
           );
 
@@ -186,7 +187,7 @@ export async function POST(request: NextRequest) {
             {
               kind: classified.kind,
               error: classified.details,
-              serverUrl,
+              serverUrl: redactUrl(serverUrl),
               username,
             },
             LOG_SOURCE
@@ -212,7 +213,11 @@ export async function POST(request: NextRequest) {
       if (calendars.length > 0) {
         logger.info(
           `Found ${calendars.length} calendars`,
-          { serverUrl, username, path: caldavPath || "none" },
+          {
+            serverUrl: redactUrl(serverUrl),
+            username,
+            path: redactUrl(caldavPath) || "none",
+          },
           LOG_SOURCE
         );
 
@@ -238,7 +243,7 @@ export async function POST(request: NextRequest) {
         try {
           logger.info(
             "Trying to use principal URL to find calendars",
-            { principalUrl: client.account.principalUrl, username },
+            { principalUrl: redactUrl(client.account.principalUrl), username },
             LOG_SOURCE
           );
 
@@ -252,7 +257,7 @@ export async function POST(request: NextRequest) {
           if (calendars.length > 0) {
             logger.info(
               `Found ${calendars.length} calendars using principal URL`,
-              { serverUrl, username, principalPath },
+              { serverUrl: redactUrl(serverUrl), username, principalPath },
               LOG_SOURCE
             );
 
@@ -279,8 +284,8 @@ export async function POST(request: NextRequest) {
             {
               kind: classified.kind,
               error: classified.details,
-              principalUrl: client.account.principalUrl,
-              serverUrl,
+              principalUrl: redactUrl(client.account.principalUrl),
+              serverUrl: redactUrl(serverUrl),
               username,
             },
             LOG_SOURCE
@@ -304,7 +309,7 @@ export async function POST(request: NextRequest) {
         try {
           logger.info(
             "Trying to use home URL to find calendars",
-            { homeUrl: client.account.homeUrl, username },
+            { homeUrl: redactUrl(client.account.homeUrl), username },
             LOG_SOURCE
           );
 
@@ -318,7 +323,7 @@ export async function POST(request: NextRequest) {
           if (calendars.length > 0) {
             logger.info(
               `Found ${calendars.length} calendars using home URL`,
-              { serverUrl, username, homePath },
+              { serverUrl: redactUrl(serverUrl), username, homePath },
               LOG_SOURCE
             );
 
@@ -345,8 +350,8 @@ export async function POST(request: NextRequest) {
             {
               kind: classified.kind,
               error: classified.details,
-              homeUrl: client.account.homeUrl,
-              serverUrl,
+              homeUrl: redactUrl(client.account.homeUrl),
+              serverUrl: redactUrl(serverUrl),
               username,
             },
             LOG_SOURCE
@@ -367,7 +372,11 @@ export async function POST(request: NextRequest) {
       // If we still didn't find calendars, return an error
       logger.error(
         "Could not find any calendars",
-        { serverUrl, username, path: caldavPath || "none" },
+        {
+          serverUrl: redactUrl(serverUrl),
+          username,
+          path: redactUrl(caldavPath) || "none",
+        },
         LOG_SOURCE
       );
       return NextResponse.json(
@@ -384,7 +393,7 @@ export async function POST(request: NextRequest) {
         {
           error: error instanceof Error ? error.message : String(error),
           stack: error instanceof Error ? error.stack || null : null,
-          serverUrl,
+          serverUrl: redactUrl(serverUrl),
           username,
         },
         LOG_SOURCE

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { logger } from "@/lib/logger";
+import { redactUrl } from "@/lib/redact-url";
 
 const LOG_SOURCE = "CalDAVAccountForm";
 
@@ -121,7 +122,7 @@ export function CalDAVAccountForm({
 
       logger.info(
         "CalDAV test connection successful",
-        { serverUrl, username: formData.username },
+        { serverUrl: redactUrl(serverUrl), username: formData.username },
         LOG_SOURCE
       );
     } catch (error) {

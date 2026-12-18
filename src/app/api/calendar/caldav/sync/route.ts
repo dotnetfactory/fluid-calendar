@@ -5,6 +5,7 @@ import { CalDAVCalendarService } from "@/lib/caldav-calendar";
 import { newDate } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { redactUrl } from "@/lib/redact-url";
 
 const LOG_SOURCE = "CalDAVCalendarSyncAPI";
 
@@ -54,7 +55,10 @@ export async function PUT(req: NextRequest) {
       logger.error(
         "Invalid CalDAV calendar",
         {
-          feed: JSON.stringify(feed),
+          // not the feed itself: its account holds the provider's tokens
+          feedId: feed?.id ?? null,
+          type: feed?.type ?? null,
+          hasAccount: !!feed?.account,
           timestamp: new Date().toISOString(),
         },
         LOG_SOURCE
@@ -161,9 +165,17 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { accountId, calendarId, name, color } = body;
 
-    if (!accountId || !calendarId) {
+    // text only: a database error on a value of another type, or on a missing name, prints the whole
+    // query, the calendar URL and any token in it included
+    if (
+      !accountId ||
+      !calendarId ||
+      [accountId, calendarId, name, color ?? ""].some(
+        (field) => typeof field !== "string"
+      )
+    ) {
       return NextResponse.json(
-        { error: "Account ID and Calendar ID are required" },
+        { error: "Account ID, calendar ID and name are required" },
         { status: 400 }
       );
     }
@@ -221,7 +233,7 @@ export async function POST(request: NextRequest) {
         {
           error:
             syncError instanceof Error ? syncError.message : String(syncError),
-          calendarId,
+          calendarId: redactUrl(calendarId),
           accountId,
         },
         LOG_SOURCE
