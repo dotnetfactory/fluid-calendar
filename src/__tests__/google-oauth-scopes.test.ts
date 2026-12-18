@@ -1,4 +1,6 @@
-import { getAuthOptions } from "@/lib/auth/auth-options"; 
+import { randomBytes } from "node:crypto";
+
+import { getAuthOptions } from "@/lib/auth/auth-options";
 
 jest.mock("next-auth/providers/google", () => {
   return jest.fn((opts: unknown) => ({ __mockGoogleOpts: opts }));
@@ -12,6 +14,15 @@ jest.mock("@/lib/auth", () => {
 });
 
 describe("Google OAuth scopes in Auth Options", () => {
+  const saved = process.env.NEXTAUTH_SECRET;
+  beforeAll(() => {
+    process.env.NEXTAUTH_SECRET = randomBytes(32).toString("base64"); // getAuthOptions needs a key outside production
+  });
+  afterAll(() => {
+    if (saved === undefined) delete process.env.NEXTAUTH_SECRET;
+    else process.env.NEXTAUTH_SECRET = saved;
+  });
+
   it("includes tasks scope in NextAuth GoogleProvider config", async () => {
     const options = await getAuthOptions();
 

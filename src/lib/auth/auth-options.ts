@@ -21,17 +21,22 @@ const LOG_SOURCE = "AuthOptions";
 
 // Create a function to get the auth options with the credentials
 export async function getAuthOptions(): Promise<NextAuthOptions> {
+  // No default key. The key is NEXTAUTH_SECRET, or NextAuth's own AUTH_SECRET when NEXTAUTH_SECRET is not
+  // set at all (an empty one is no key): NextAuth and its getToken read it that way.
+  // Without one NextAuth refuses sessions in production; elsewhere it would sign them with a key derived
+  // from its configuration, so a key is required there too. A production build needs none.
+  const sessionKey = process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET;
+  if (!sessionKey && process.env.NODE_ENV !== "production") {
+    throw new Error("NEXTAUTH_SECRET is not set: generate one, for example with openssl rand -base64 32");
+  }
+
   // Get credentials from database or environment variables
   const googleCredentials = await getGoogleCredentials();
   const outlookCredentials = await getOutlookCredentials();
 
   return {
-    // Add secret for production - required for security
-    secret:
-      process.env.NEXTAUTH_SECRET ||
-      // Fallback secret - only used if NEXTAUTH_SECRET is not set
-      // In production, this should always be set via environment variable
-      "EM2RYkch0Uj+Qt2Cu0eDCmo/kv0MenNnHUaciNAjSrM=",
+    // the key checked above, not read again: a development server can reload .env while the credentials load
+    secret: sessionKey,
 
     providers: [
       // Keep existing providers for calendar connections
