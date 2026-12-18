@@ -241,12 +241,14 @@ If you'd rather not manage the containers yourself, [Easypanel](https://easypane
 
 [![Deploy on Easypanel][easypanel-btn]][easypanel-deploy]
 
+The template can name an older build, so set its image to `eibrahim/fluid-calendar:latest`, and set `NEXTAUTH_SECRET` in the app's environment to a key of your own (for example from `openssl rand -base64 32`). On an existing install, keep a key you generated yourself and replace one that came from an example.
+
 [easypanel-btn]: https://easypanel.io/img/deploy-on-easypanel-40.svg
 [easypanel-deploy]: https://easypanel.io/templates/fluid-calendar
 
 ### Quick Start with Docker (Recommended)
 
-1. Install Docker on your machine
+1. Install Docker, and OpenSSL to make a session key, on your machine
 2. Clone the repository (or just download the docker-compose.yml file):
 
    ```bash
@@ -258,6 +260,9 @@ If you'd rather not manage the containers yourself, [Easypanel](https://easypane
 
    ```bash
    cp .env.example .env
+   # only you can read the file, and the key is written only if it was made
+   chmod 600 .env && key=$(openssl rand -base64 32) && [ -n "$key" ] &&
+     echo "NEXTAUTH_SECRET=$key" >> .env
    ```
 
    Edit the `.env` file and set at minimum these values:
@@ -265,7 +270,6 @@ If you'd rather not manage the containers yourself, [Easypanel](https://easypane
    ```
    DATABASE_URL=postgresql://fluid:fluid@db:5432/fluid_calendar
    NEXTAUTH_URL=http://localhost:3000
-   NEXTAUTH_SECRET=your-random-secret-key
    ```
 
 4. Run the application:
@@ -291,13 +295,26 @@ If you want to develop FluidCalendar:
    cd fluid-calendar
    ```
 
-2. Start the development environment:
+2. Create your `.env` with a session key of your own:
 
    ```bash
-   docker compose -f docker-compose.yml up -d
+   # the app runs on this machine, so it reaches the Compose database on localhost
+   sed 's/@db:5432/@localhost:5432/' .env.example > .env
+   # only you can read the file, and the key is written only if it was made
+   chmod 600 .env && key=$(openssl rand -base64 32) && [ -n "$key" ] &&
+     echo "NEXTAUTH_SECRET=$key" >> .env
    ```
 
-3. Visit http://localhost:3000
+3. Start the database, then the app from your checkout:
+
+   ```bash
+   docker compose -f docker-compose.yml up -d db
+   npm install
+   npx prisma migrate deploy
+   npm run dev
+   ```
+
+4. Visit http://localhost:3000
 
 The development environment includes:
 
@@ -315,7 +332,11 @@ docker compose logs -f
 # Stop the application
 docker compose down
 
-# Update to the latest version
+# Update to the latest version. First check the NEXTAUTH_SECRET your app container
+# gets, in .env and in docker-compose.yml or an override file (older versions of
+# docker-compose.yml set an example key there). Keep a key you generated yourself;
+# if there is none, or it came from an example, set one from openssl rand -base64 32
+# (everyone then signs in again once)
 docker pull eibrahim/fluid-calendar:latest
 docker compose up -d
 
@@ -329,17 +350,20 @@ docker compose exec db psql -U fluid -d fluid_calendar
 
 ## Environment Setup
 
-1. Copy `.env.example` to `.env`:
+1. Copy `.env.example` to `.env`, with a session key of your own:
 
 ```bash
 cp .env.example .env
+# only you can read the file, and the key is written only if it was made
+chmod 600 .env && key=$(openssl rand -base64 32) && [ -n "$key" ] &&
+  echo "NEXTAUTH_SECRET=$key" >> .env
 ```
 
 2. Configure the following environment variables:
 
 - `DATABASE_URL`: Your database connection string
 - `NEXTAUTH_URL`: Your application URL
-- `NEXTAUTH_SECRET`: Random string for session encryption
+- `NEXTAUTH_SECRET`: A random key of your own for session encryption (the `echo` line above makes one)
 
 Note: Google credentials and logging settings can be managed through the UI in Settings > System. Environment variables will be used as fallback if system settings are not configured.
 
@@ -412,14 +436,25 @@ If you're a contributor to the SAAS version, follow these steps to set up your d
    git clone https://github.com/dotnetfactory/fluid-calendar-saas.git
    ```
 
-2. Enable SAAS features in your environment:
+2. Create your `.env` with a session key of your own:
+
+   ```
+   cp .env.example .env
+   # only you can read the file, and the key is written only if it was made
+   chmod 600 .env && key=$(openssl rand -base64 32) && [ -n "$key" ] &&
+     echo "NEXTAUTH_SECRET=$key" >> .env
+   ```
+
+   Then point `DATABASE_URL` in it at a database this machine can reach: for the Compose database, use `localhost:5432` instead of `db:5432`.
+
+3. Enable SAAS features in your environment:
 
    ```
    # .env.local
-   ENABLE_SAAS_FEATURES=true
+   NEXT_PUBLIC_ENABLE_SAAS_FEATURES=true
    ```
 
-3. Run the development server:
+4. Run the development server:
    ```
    npm run dev
    ```

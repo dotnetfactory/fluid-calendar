@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `NEXTAUTH_SECRET` is required and has no built-in default: set a key of your own before you upgrade, for example from `openssl rand -base64 32`; without one, nobody can sign in. The server does not start with a key from an earlier example, README or doc, or from a published deployment guide, so if your settings still hold one, replace it; everyone signs in again once. NextAuth's `AUTH_SECRET` is read only when `NEXTAUTH_SECRET` is not set.
 - Upgraded the runtime from Node.js 20 to Node.js 22 (LTS): updated `.nvmrc`, both Docker base images, bumped `@types/node` to v22, and added an `engines.node >=22.11.0` constraint to `package.json`
 - Removed "Upcoming:" prefix from due dates in task views to reduce confusion with the "upcoming" label used for tasks with future start dates
 - Updated future task detection to consider tasks as "upcoming" only if they are scheduled for tomorrow or later
