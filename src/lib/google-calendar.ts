@@ -23,11 +23,17 @@ export async function getGoogleCalendarClient(
   }
 
   // Check if token is expired or about to expire (within 5 minutes)
-  if (tokens.expiresAt.getTime() - Date.now() < 5 * 60 * 1000) {
+  const expiresIn = tokens.expiresAt.getTime() - Date.now();
+  if (expiresIn < 5 * 60 * 1000) {
     tokens = await tokenManager.refreshGoogleTokens(accountId, userId);
     if (!tokens) {
       throw new Error("Failed to refresh tokens");
     }
+  } else if (expiresIn > 24 * 60 * 60 * 1000) {
+    // Google tokens last an hour: an expiry more than a day ahead was stored by versions before
+    // June 2026. Refresh it; if that fails, send the stored token as before and let Google judge it.
+    tokens =
+      (await tokenManager.refreshGoogleTokens(accountId, userId)) ?? tokens;
   }
 
   const oauth2Client = await createGoogleOAuthClient({
