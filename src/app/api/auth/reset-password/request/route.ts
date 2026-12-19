@@ -5,8 +5,10 @@ import crypto from "crypto";
 import { sendPasswordResetEmail } from "@/lib/email/password-reset";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { allowRequest, clientAddress } from "@/lib/rate-limit";
 
 const LOG_SOURCE = "ResetPasswordRequestAPI";
+const HOUR = 60 * 60 * 1000;
 
 /**
  * POST /api/auth/reset-password/request
@@ -16,9 +18,22 @@ export async function POST(request: NextRequest) {
   try {
     const { email } = await request.json();
 
-    if (!email) {
+    // A real address is text of at most 254 characters; anything else is refused before it is counted
+    if (typeof email !== "string" || !email || email.length > 254) {
       logger.warn("Missing email in password reset request", {}, LOG_SOURCE);
       return NextResponse.json({ error: "Email is required" }, { status: 400 });
+    }
+
+    // At most 20 requests an hour from one client and 5 for one address.
+    // The address is counted as typed: the account lookup below matches it exactly.
+    if (
+      !allowRequest(`reset-client:${clientAddress(request)}`, 20, HOUR) ||
+      !allowRequest(`reset-email:${email}`, 5, HOUR)
+    ) {
+      return NextResponse.json(
+        { error: "Too many requests. Try again later." },
+        { status: 429 }
+      );
     }
 
     // Find the user
