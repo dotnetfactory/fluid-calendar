@@ -5,6 +5,7 @@ import { DAVDepth, DAVResponse, createDAVClient } from "tsdav";
 import { newDate, newDateFromYMD } from "@/lib/date-utils";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import { redactUrl } from "@/lib/redact-url";
 
 import { CalendarEventWithFeed } from "@/types/calendar";
 
@@ -250,7 +251,7 @@ export class CalDAVCalendarService {
         {
           error: error instanceof Error ? error.message : "Unknown error",
           accountId: this.account.id,
-          calendarPath,
+          calendarPath: redactUrl(calendarPath),
         },
         LOG_SOURCE
       );
@@ -401,7 +402,7 @@ export class CalDAVCalendarService {
           "Failed to process calendar object",
           {
             error: error instanceof Error ? error.message : "Unknown error",
-            url: obj.url || "unknown",
+            url: redactUrl(obj.url) || "unknown",
           },
           LOG_SOURCE
         );
@@ -454,7 +455,7 @@ export class CalDAVCalendarService {
           logger.warn(
             "Failed to stringify calendar data",
             {
-              url: obj.url,
+              url: redactUrl(obj.url),
               error: error instanceof Error ? error.message : "Unknown error",
             },
             LOG_SOURCE
@@ -467,7 +468,7 @@ export class CalDAVCalendarService {
     if (!icalData) {
       logger.warn(
         "Empty iCalendar data",
-        { url: obj.url || "unknown" },
+        { url: redactUrl(obj.url) || "unknown" },
         LOG_SOURCE
       );
     }
@@ -495,7 +496,7 @@ export class CalDAVCalendarService {
         "Failed to parse iCalendar data",
         {
           error: error instanceof Error ? error.message : "Unknown error",
-          url,
+          url: redactUrl(url),
         },
         LOG_SOURCE
       );
@@ -525,7 +526,9 @@ export class CalDAVCalendarService {
       });
 
       if (!feed) {
-        throw new Error(`Calendar feed not found for path: ${calendarPath}`);
+        throw new Error(
+          `Calendar feed not found for path: ${redactUrl(calendarPath)}`
+        );
       }
       //delete all events from the database
       await prisma.calendarEvent.deleteMany({
@@ -566,7 +569,7 @@ export class CalDAVCalendarService {
         "Failed to sync CalDAV calendar",
         {
           error: error instanceof Error ? error.message : "Unknown error",
-          calendarPath,
+          calendarPath: redactUrl(calendarPath),
           accountId: this.account.id,
         },
         LOG_SOURCE
@@ -639,9 +642,9 @@ export class CalDAVCalendarService {
             {
               status: response.status,
               statusText: response.statusText,
-              calendarPath,
+              calendarPath: redactUrl(calendarPath),
               eventId: externalEventId,
-              eventUrl,
+              eventUrl: redactUrl(eventUrl),
               mode,
             },
             LOG_SOURCE
@@ -663,7 +666,7 @@ export class CalDAVCalendarService {
               {
                 status: response.status,
                 statusText: response.statusText,
-                calendarPath,
+                calendarPath: redactUrl(calendarPath),
                 eventId: externalEventId,
                 mode,
               },
@@ -688,8 +691,8 @@ export class CalDAVCalendarService {
               updateError instanceof Error && updateError.stack
                 ? updateError.stack
                 : null,
-            calendarPath,
-            eventUrl,
+            calendarPath: redactUrl(calendarPath),
+            eventUrl: redactUrl(eventUrl),
             mode,
           },
           LOG_SOURCE
@@ -787,7 +790,7 @@ export class CalDAVCalendarService {
         "Failed to update CalDAV event",
         {
           error: error instanceof Error ? error.message : "Unknown error",
-          calendarPath,
+          calendarPath: redactUrl(calendarPath),
           eventId: externalEventId,
           eventTitle: event.title,
           mode,
@@ -847,9 +850,9 @@ export class CalDAVCalendarService {
             {
               status: response.status,
               statusText: response.statusText,
-              calendarPath,
+              calendarPath: redactUrl(calendarPath),
               eventId: externalEventId,
-              eventUrl,
+              eventUrl: redactUrl(eventUrl),
               mode,
             },
             LOG_SOURCE
@@ -867,7 +870,7 @@ export class CalDAVCalendarService {
               {
                 status: response.status,
                 statusText: response.statusText,
-                calendarPath,
+                calendarPath: redactUrl(calendarPath),
                 eventId: externalEventId,
                 mode,
               },
@@ -892,8 +895,8 @@ export class CalDAVCalendarService {
               deleteError instanceof Error && deleteError.stack
                 ? deleteError.stack
                 : null,
-            calendarPath,
-            eventUrl,
+            calendarPath: redactUrl(calendarPath),
+            eventUrl: redactUrl(eventUrl),
             mode,
           },
           LOG_SOURCE
@@ -974,7 +977,7 @@ export class CalDAVCalendarService {
         "Failed to delete CalDAV event",
         {
           error: error instanceof Error ? error.message : "Unknown error",
-          calendarPath,
+          calendarPath: redactUrl(calendarPath),
           eventId: externalEventId,
           mode,
         },
@@ -1192,9 +1195,9 @@ export class CalDAVCalendarService {
             {
               status: response.status,
               statusText: response.statusText,
-              calendarPath,
+              calendarPath: redactUrl(calendarPath),
               eventId,
-              eventUrl,
+              eventUrl: redactUrl(eventUrl),
             },
             LOG_SOURCE
           );
@@ -1216,7 +1219,7 @@ export class CalDAVCalendarService {
               {
                 status: response.status,
                 statusText: response.statusText,
-                calendarPath,
+                calendarPath: redactUrl(calendarPath),
                 eventId,
               },
               LOG_SOURCE
@@ -1240,8 +1243,8 @@ export class CalDAVCalendarService {
               createError instanceof Error && createError.stack
                 ? createError.stack
                 : null,
-            calendarPath,
-            eventUrl,
+            calendarPath: redactUrl(calendarPath),
+            eventUrl: redactUrl(eventUrl),
           },
           LOG_SOURCE
         );
@@ -1259,7 +1262,9 @@ export class CalDAVCalendarService {
       });
 
       if (!feed) {
-        throw new Error(`Calendar feed not found for path: ${calendarPath}`);
+        throw new Error(
+          `Calendar feed not found for path: ${redactUrl(calendarPath)}`
+        );
       }
 
       // Sync the calendar to get the newly created event
@@ -1280,7 +1285,7 @@ export class CalDAVCalendarService {
         "Failed to create CalDAV event",
         {
           error: error instanceof Error ? error.message : "Unknown error",
-          calendarPath,
+          calendarPath: redactUrl(calendarPath),
           eventTitle: event.title,
         },
         LOG_SOURCE

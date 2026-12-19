@@ -1,5 +1,9 @@
 import { NextRequest } from "next/server";
 
+import { randomUUID } from "crypto";
+
+import { logger } from "@/lib/logger";
+
 import { PATCH as patchAutoSchedule } from "../auto-schedule-settings/route";
 import { PATCH as patchCalendarSettings } from "../calendar-settings/route";
 import { PATCH as patchDataSettings } from "../data-settings/route";
@@ -113,5 +117,28 @@ describe("request bodies that reach the database", () => {
     expect(saved).not.toContain("extra");
     expect(saved).not.toContain("someone-else");
     expect(saved).not.toMatch(/"(set|increment)"/);
+  });
+});
+
+describe("the task update log", () => {
+  it("leaves out the request's fields", async () => {
+    const token = randomUUID();
+    const response = await putTask(
+      new NextRequest("http://localhost/api/tasks/own", {
+        method: "PUT",
+        body: JSON.stringify({
+          title: "kept",
+          description: `Join at //meet.example.com/j/1?pwd=${token}`,
+        }),
+      }),
+      { params: Promise.resolve({ id: "own" }) }
+    );
+
+    expect(response?.status).toBe(200);
+    const logged = JSON.stringify(
+      Object.values(logger).flatMap((log) => (log as jest.Mock).mock.calls)
+    );
+    expect(logged).toContain("Updating task own");
+    expect(logged).not.toContain(token);
   });
 });

@@ -1,6 +1,7 @@
 import { DAVClient } from "tsdav";
 
 import { logger } from "@/lib/logger";
+import { redactUrl } from "@/lib/redact-url";
 
 const LOG_SOURCE = "CalDAVUtils";
 
@@ -138,7 +139,7 @@ export function formatAbsoluteUrl(baseUrl: string, path?: string): string {
       if (!baseUrl.startsWith("http")) {
         return `https://${baseUrl}`;
       }
-      throw new Error(`Invalid base URL: ${baseUrl}`);
+      throw new Error("Invalid base URL");
     }
   }
 
@@ -149,7 +150,7 @@ export function formatAbsoluteUrl(baseUrl: string, path?: string): string {
       new URL(path);
       return path;
     } catch {
-      throw new Error(`Invalid URL in path: ${path}`);
+      throw new Error("Invalid URL in path");
     }
   }
 
@@ -178,13 +179,11 @@ export function formatAbsoluteUrl(baseUrl: string, path?: string): string {
         return fixedUrl;
       } catch {
         throw new Error(
-          `Could not create valid URL from: ${base} and ${pathWithSlash}`
+          "Could not create a valid URL from the server URL and path"
         );
       }
     }
-    throw new Error(
-      `Invalid URL constructed from: ${base} and ${pathWithSlash}`
-    );
+    throw new Error("Invalid URL constructed from the server URL and path");
   }
 }
 
@@ -275,7 +274,7 @@ export async function loginToCalDAVServer(
     await client.login();
     logger.info(
       "Successfully logged in to CalDAV server",
-      { serverUrl, username },
+      { serverUrl: redactUrl(serverUrl), username },
       LOG_SOURCE
     );
     return true;
@@ -285,7 +284,7 @@ export async function loginToCalDAVServer(
       {
         error:
           loginError instanceof Error ? loginError.message : String(loginError),
-        serverUrl,
+        serverUrl: redactUrl(serverUrl),
         username,
       },
       LOG_SOURCE
