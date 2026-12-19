@@ -3,8 +3,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/api-auth";
 import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
+import {
+  SAVED_KEYS_HEADER,
+  fieldsToWrite,
+  savedKeysHeader,
+  withoutKeys,
+} from "@/lib/system-settings-keys";
 
 const LOG_SOURCE = "SystemSettingsAPI";
+
+// the settings for the browser: no key, and the names of the keys that are set
+function reply(settings: object) {
+  return NextResponse.json(withoutKeys(settings), {
+    headers: { [SAVED_KEYS_HEADER]: savedKeysHeader(settings) },
+  });
+}
 
 export async function GET(request: NextRequest) {
   // Check if user is admin
@@ -31,7 +44,7 @@ export async function GET(request: NextRequest) {
       }
     });
 
-    return NextResponse.json(settings);
+    return reply(settings);
   } catch (error) {
     logger.error(
       "Failed to fetch system settings",
@@ -51,7 +64,7 @@ export async function PATCH(request: NextRequest) {
   if (authResponse) return authResponse;
 
   try {
-    const updates = await request.json();
+    const updates = fieldsToWrite(await request.json());
 
     const settings = await prisma.$transaction(async (tx) => {
       // Check if any SystemSettings record exists
@@ -83,7 +96,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    return NextResponse.json(settings);
+    return reply(settings);
   } catch (error) {
     logger.error(
       "Failed to update system settings",

@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import AccessDeniedMessage from "@/components/auth/AccessDeniedMessage";
 import AdminOnly from "@/components/auth/AdminOnly";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -14,6 +15,12 @@ import {
 
 import { clearResendInstance } from "@/lib/email/resend";
 import { logger } from "@/lib/logger";
+import {
+  KeyField,
+  keyInputProps,
+  savedKeysIn,
+  withoutKeys,
+} from "@/lib/system-settings-keys";
 
 import { useSettingsStore } from "@/store/settings";
 
@@ -28,21 +35,27 @@ const LOG_SOURCE = "SystemSettings";
  */
 export function SystemSettings() {
   const { system, updateSystemSettings } = useSettingsStore();
+  // the keys the server says are set; it never sends the keys themselves
+  const [savedKeys, setSavedKeys] = useState<string[]>([]);
+  // keys typed here, kept out of the settings store, whose saves send the whole object
+  const [typedKeys, setTypedKeys] = useState<Partial<Record<KeyField, string>>>(
+    {}
+  );
 
   useEffect(() => {
     // Load settings from API
     fetch("/api/system-settings")
-      .then((res) => res.json())
+      .then((res) => {
+        setSavedKeys((saved) => savedKeysIn(res) ?? saved);
+        return res.json();
+      })
       .then((data) => {
         updateSystemSettings({
           googleClientId: data.googleClientId,
-          googleClientSecret: data.googleClientSecret,
           outlookClientId: data.outlookClientId,
-          outlookClientSecret: data.outlookClientSecret,
           outlookTenantId: data.outlookTenantId,
           logLevel: data.logLevel,
           disableHomepage: data.disableHomepage,
-          resendApiKey: data.resendApiKey,
         });
       })
       .catch((error) => {
@@ -61,8 +74,10 @@ export function SystemSettings() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
       });
+      if (response.ok) setSavedKeys((saved) => savedKeysIn(response) ?? saved);
       const data = await response.json();
-      updateSystemSettings(data);
+      // no key goes into the store, even from a server without this change
+      updateSystemSettings(withoutKeys(data));
 
       // Clear Resend instance if the API key was updated
       if ("resendApiKey" in updates) {
@@ -75,6 +90,12 @@ export function SystemSettings() {
         LOG_SOURCE
       );
     }
+  };
+
+  // a key is saved on its own: the API writes a key only from a save of keys alone
+  const updateKey = (field: KeyField, value: string) => {
+    setTypedKeys((typed) => ({ ...typed, [field]: value }));
+    handleUpdate({ [field]: value });
   };
 
   return (
@@ -152,13 +173,11 @@ export function SystemSettings() {
 
             <div className="space-y-2">
               <Label>Google Client Secret</Label>
-              <Input
-                type="password"
-                value={system.googleClientSecret || ""}
-                onChange={(e) =>
-                  handleUpdate({ googleClientSecret: e.target.value })
-                }
+              <KeyInput
+                value={typedKeys.googleClientSecret}
+                saved={savedKeys.includes("googleClientSecret")}
                 placeholder="Enter your client secret"
+                onChange={(value) => updateKey("googleClientSecret", value)}
               />
             </div>
           </div>
@@ -217,13 +236,11 @@ export function SystemSettings() {
 
             <div className="space-y-2">
               <Label>Outlook Client Secret</Label>
-              <Input
-                type="password"
-                value={system.outlookClientSecret || ""}
-                onChange={(e) =>
-                  handleUpdate({ outlookClientSecret: e.target.value })
-                }
+              <KeyInput
+                value={typedKeys.outlookClientSecret}
+                saved={savedKeys.includes("outlookClientSecret")}
                 placeholder="Enter your client secret"
+                onChange={(value) => updateKey("outlookClientSecret", value)}
               />
             </div>
 
@@ -274,11 +291,11 @@ export function SystemSettings() {
         >
           <div className="space-y-2">
             <Label>Resend API Key</Label>
-            <Input
-              type="password"
-              value={system.resendApiKey || ""}
-              onChange={(e) => handleUpdate({ resendApiKey: e.target.value })}
+            <KeyInput
+              value={typedKeys.resendApiKey}
+              saved={savedKeys.includes("resendApiKey")}
               placeholder="Enter your Resend API key"
+              onChange={(value) => updateKey("resendApiKey", value)}
             />
             <p className="text-sm text-muted-foreground">
               API key for the Resend email service. Required for sending emails.
@@ -287,5 +304,34 @@ export function SystemSettings() {
         </SettingRow>
       </SettingsSection>
     </AdminOnly>
+  );
+}
+
+// a provider key's input: what was typed here, or, for a saved key, an empty field that says so
+// and a Clear button
+function KeyInput({
+  value,
+  saved,
+  placeholder,
+  onChange,
+}: {
+  value: string | undefined;
+  saved: boolean;
+  placeholder: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="flex gap-2">
+      <Input
+        type="password"
+        {...keyInputProps(value, saved, placeholder)}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {saved && !value && (
+        <Button type="button" variant="outline" onClick={() => onChange("")}>
+          Clear
+        </Button>
+      )}
+    </div>
   );
 }

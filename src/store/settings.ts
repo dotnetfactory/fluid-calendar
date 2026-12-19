@@ -459,11 +459,10 @@ export const useSettingsStore = create<SettingsStore>()(
             groupByProject: autoScheduleSettings.groupByProject,
           });
 
+          // no provider key: the API never sends one (src/lib/system-settings-keys.ts)
           get().updateSystemSettings({
             googleClientId: systemSettings.googleClientId,
-            googleClientSecret: systemSettings.googleClientSecret,
             outlookClientId: systemSettings.outlookClientId,
-            outlookClientSecret: systemSettings.outlookClientSecret,
             outlookTenantId: systemSettings.outlookTenantId,
             logLevel: systemSettings.logLevel as "none" | "debug",
             logRetention: systemSettings.logRetention,
