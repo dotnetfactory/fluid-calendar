@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 
+import { withEncryptedTokens } from "./token-encryption";
+
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
@@ -16,7 +18,7 @@ function createPrismaClient() {
     console.log("[PrismaClient] Disconnected Prisma client before exit");
   });
 
-  return client;
+  return withEncryptedTokens(client);
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();

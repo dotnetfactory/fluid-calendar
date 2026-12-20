@@ -364,6 +364,7 @@ chmod 600 .env && key=$(openssl rand -base64 32) && [ -n "$key" ] &&
 - `DATABASE_URL`: Your database connection string
 - `NEXTAUTH_URL`: Your application URL
 - `NEXTAUTH_SECRET`: A random key of your own for session encryption (the `echo` line above makes one)
+- `TOKEN_ENCRYPTION_KEY` (optional): 64 hex characters, for example from `openssl rand -hex 32`. Encrypts the tokens and passwords of connected calendars in the database. After adding it to `.env`, run `docker compose up -d` (`docker compose restart` keeps the old settings). Calendars you connected before keep working, and stay as they were stored until a Google or Outlook token is next refreshed, or until you remove a CalDAV account and connect it again. Keep a copy of the key: without it, the accounts that were stored with it have to be connected again, and a CalDAV account has to be removed first, with its calendars and their events in FluidCalendar. Versions of the app from before this setting cannot read the encrypted values.
 
 Note: Google credentials and logging settings can be managed through the UI in Settings > System. Environment variables will be used as fallback if system settings are not configured.
 

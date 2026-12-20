@@ -38,5 +38,15 @@ export async function register() {
       // an error thrown here is only logged, and the server keeps running
       process.exit(1);
     }
+
+    if (process.env.TOKEN_ENCRYPTION_KEY) {
+      const { encryptionKey } = await import("@/lib/token-encryption");
+      try {
+        encryptionKey();
+      } catch (error) {
+        console.error((error as Error).message);
+        process.exit(1);
+      }
+    }
   }
 }
